@@ -34,6 +34,7 @@
           rustfmt
           cargo-watch
           rust-analyzer
+          skills
         ];
         nativeBuildInputs = [ pkgs.pkg-config ];
 

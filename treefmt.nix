@@ -5,5 +5,6 @@
   programs.shfmt.enable = true;
   settings.formatter.prettier.excludes = [
     "static/lib/**"
+    ".agents/skills/**"
   ];
 }
