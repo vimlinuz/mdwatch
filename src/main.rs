@@ -199,12 +199,6 @@ async fn main() -> std::io::Result<()> {
             "{} Make sure you trust your network or firewall settings.",
             "Note:".yellow()
         );
-        let local_ip = local_ip().unwrap_or(IpAddr::V4(Ipv4Addr::new(0, 0, 0, 0)));
-        println!("{}", "Server running at:".green().bold());
-        println!(" - {}", format!("http://{}:{}/", local_ip, port).cyan());
-    } else {
-        println!("{}", "Server running at:".green().bold());
-        println!(" - {}", format!("http://{}:{}/", ip, port).cyan());
     }
 
     match HttpServer::new(move || {
@@ -219,6 +213,16 @@ async fn main() -> std::io::Result<()> {
     .bind(format!("{}:{}", ip, port))
     {
         Ok(server) => {
+            let port = server.addrs()[0].port();
+            let host = if ip == "0.0.0.0" {
+                local_ip()
+                    .unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED))
+                    .to_string()
+            } else {
+                ip.clone()
+            };
+            println!("{}", "Server running at:".green().bold());
+            println!(" - {}", format!("http://{host}:{port}/").cyan());
             if let Err(e) = webbrowser::open(&format!("http://{}:{}/", ip, port)) {
                 eprintln!("{} Failed to open browser: {e}", "Error:".red().bold());
             }
