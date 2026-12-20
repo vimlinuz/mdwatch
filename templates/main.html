@@ -33,7 +33,12 @@
     <link rel="stylesheet" href="/libs/style" />
   </head>
   <body>
-    <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
+    <button
+      aria-label="Toggle theme"
+      class="theme-toggle"
+      onclick="toggleTheme()"
+      title="Toggle theme"
+    >
       <svg
         xmlns="http://www.w3.org/2000/svg"
         fill="currentColor"
@@ -49,7 +54,7 @@
         />
       </svg>
     </button>
-    <article id="content">{{content | safe}}</article>
+    <main id="content">{{content | safe}}</main>
     <script src="/libs/client"></script>
   </body>
 </html>

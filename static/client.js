@@ -12,16 +12,53 @@ function renderLatex(root = document) {
     });
 }
 
+const content = document.getElementById("content");
+const diagrams = new WeakMap();
+let renderId = 0;
+
 async function renderMermaid() {
-  mermaid.initialize({ startOnLoad: false });
-
-  const elements = document.querySelectorAll("pre.mermaid");
-
-  for (const [index, element] of elements.entries()) {
-    const graphDefinition = element.textContent;
-    const { svg } = await mermaid.render(`graphDiv-${index}`, graphDefinition);
-    element.innerHTML = svg;
+  const current = ++renderId;
+  const dark = document.documentElement.dataset.theme === "dark";
+  mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "default" });
+  for (const [index, element] of content
+    .querySelectorAll("pre.mermaid")
+    .entries()) {
+    if (!diagrams.has(element)) diagrams.set(element, element.textContent);
+    const source = diagrams.get(element);
+    try {
+      const { svg } = await mermaid.render(`graph-${current}-${index}`, source);
+      if (current !== renderId) return;
+      element.innerHTML = svg;
+    } catch {
+      if (current !== renderId) return;
+      element.textContent = source;
+    }
   }
+}
+
+function formatContent() {
+  for (const table of content.querySelectorAll("table")) {
+    const wrapper = document.createElement("div");
+    wrapper.className = "table-scroll";
+    table.replaceWith(wrapper);
+    wrapper.append(table);
+  }
+  for (const kind of ["note", "tip", "important", "warning", "caution"]) {
+    for (const quote of content.querySelectorAll(
+      `blockquote.markdown-alert-${kind}`,
+    )) {
+      const label = document.createElement("strong");
+      label.className = "alert-title";
+      label.textContent = kind[0].toUpperCase() + kind.slice(1);
+      quote.prepend(label);
+    }
+  }
+  for (const box of content.querySelectorAll('input[type="checkbox"]')) {
+    box.setAttribute("aria-label", box.checked ? "Completed" : "Incomplete");
+  }
+  renderLatex(content);
+  hljs.highlightAll();
+  renderMermaid();
 }
 
 function setThemeIcon(theme) {
@@ -56,33 +93,23 @@ function syncHighlightTheme(theme) {
 }
 
 function toggleTheme() {
-  const html = document.documentElement;
-  const isLight = html.getAttribute("data-theme") === "light";
-
-  if (isLight) {
-    html.removeAttribute("data-theme");
-    localStorage.setItem("theme", "dark");
-    setThemeIcon("dark");
-    syncHighlightTheme("dark");
-  } else {
-    html.setAttribute("data-theme", "light");
-    localStorage.setItem("theme", "light");
-    setThemeIcon("light");
-    syncHighlightTheme("light");
-  }
+  const dark = document.documentElement.dataset.theme !== "dark";
+  localStorage.setItem("theme", dark ? "dark" : "light");
+  applyTheme(dark);
+  renderMermaid();
 }
 
-function applyTheme(isDark) {
-  const html = document.documentElement;
-  if (isDark) {
-    html.setAttribute("data-theme", "dark");
-    setThemeIcon("dark");
-    syncHighlightTheme("dark");
-  } else {
-    html.setAttribute("data-theme", "light");
-    setThemeIcon("light");
-    syncHighlightTheme("light");
-  }
+function applyTheme(dark) {
+  const theme = dark ? "dark" : "light";
+  document.documentElement.dataset.theme = theme;
+  setThemeIcon(theme);
+  syncHighlightTheme(theme);
+  document
+    .querySelector(".theme-toggle")
+    .setAttribute(
+      "aria-label",
+      dark ? "Switch to light theme" : "Switch to dark theme",
+    );
 }
 
 function getPreferredTheme(mediaQuery) {
@@ -92,33 +119,13 @@ function getPreferredTheme(mediaQuery) {
   return mediaQuery.matches;
 }
 
-// Load saved theme on page load
-document.addEventListener("DOMContentLoaded", function () {
-  renderMermaid();
-  renderLatex();
-  hljs.highlightAll();
-
-  const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-  applyTheme(getPreferredTheme(mediaQuery));
-
-  mediaQuery.addEventListener("change", (e) => {
-    if (!localStorage.getItem("theme")) {
-      applyTheme(e.matches);
-    }
-  });
-});
-
-// Add smooth scrolling for anchor links
-document.addEventListener("click", function (e) {
-  if (
-    e.target.tagName === "A" &&
-    e.target.getAttribute("href").startsWith("#")
-  ) {
-    e.preventDefault();
-    const target = document.querySelector(e.target.getAttribute("href"));
-    if (target) {
-      target.scrollIntoView({ behavior: "smooth" });
-    }
+const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+applyTheme(getPreferredTheme(mediaQuery));
+document.addEventListener("DOMContentLoaded", formatContent);
+mediaQuery.addEventListener("change", (event) => {
+  if (!localStorage.getItem("theme")) {
+    applyTheme(event.matches);
+    renderMermaid();
   }
 });
 
@@ -133,9 +140,7 @@ ws.onmessage = (event) => {
   const date = new Date();
   console.log(`updating content: ${date.toLocaleTimeString()}`);
   content.innerHTML = event.data;
-  renderLatex(content);
-  hljs.highlightAll();
-  renderMermaid();
+  formatContent();
 };
 
 ws.onclose = () => self.close();

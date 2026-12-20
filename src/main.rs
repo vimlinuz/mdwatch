@@ -112,6 +112,15 @@ async fn serve_local_image(
     Ok(NamedFile::open(canonical)?)
 }
 
+#[get("/libs/fonts/{name}.woff2")]
+async fn serve_font(name: web::Path<String>) -> actix_web::Result<HttpResponse> {
+    let font = utils::Static::get(&format!("static/lib/fonts/{name}.woff2"))
+        .ok_or_else(|| actix_web::error::ErrorNotFound("Font not found"))?;
+    Ok(HttpResponse::Ok()
+        .content_type("font/woff2")
+        .body(font.data.into_owned()))
+}
+
 #[get("/libs/{lib}")]
 async fn serve_libs(lib: web::Path<String>) -> actix_web::Result<HttpResponse> {
     let (content, content_type) = match lib.as_str() {
@@ -203,6 +212,7 @@ async fn main() -> std::io::Result<()> {
             .route("/ws", web::get().to(ws_handler))
             .service(home)
             .service(serve_local_image)
+            .service(serve_font)
             .service(serve_libs)
             .app_data(web::Data::new(file_info.clone()))
     })

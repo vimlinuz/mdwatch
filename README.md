@@ -6,7 +6,21 @@
 
 [![Release](https://github.com/vimlinuz/mdwatch/actions/workflows/cd.yml/badge.svg)](https://github.com/vimlinuz/mdwatch/actions/workflows/cd.yml)
 
-A simple command-line tool to preview Markdown files in a web browser. It serves the rendered HTML version of a Markdown file over HTTP, allowing you to easily preview your Markdown content locally.
+mdwatch opens a local Markdown preview in your browser and updates it every time you save.
+
+![mdwatch in dark mode showing headings, inline code, links, and a footnote](docs/images/showcase-dark.png)
+
+[View quotes and alerts in light mode](docs/images/alerts-light.png)
+
+## Try the demo
+
+From the repository root, run the bundled [Markdown showcase](examples/showcase.md) with Cargo.
+
+```bash
+cargo run -- examples/showcase.md
+```
+
+Edit the file and save it to see the preview update. Use the theme button in the top right to switch between light and dark mode.
 
 ## Features
 

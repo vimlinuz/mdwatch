@@ -58,3 +58,33 @@ mod tests {
         );
     }
 }
+
+#[test]
+fn markdown_tasks_are_read_only() {
+    let html = crate::utils::render_markdown("- [x] Done\n- [ ] Next");
+    assert_eq!(html.matches("type=\"checkbox\"").count(), 2);
+    assert_eq!(html.matches("disabled=").count(), 2);
+    assert_eq!(html.matches("checked=").count(), 1);
+}
+
+#[test]
+fn markdown_alignment_is_restricted_to_safe_values() {
+    let html = crate::utils::render_markdown("| L | C | R |\n|:--|:-:|--:|\n| A | B | C |");
+    for alignment in ["left", "center", "right"] {
+        assert_eq!(html.matches(&format!("text-align: {alignment}")).count(), 2);
+    }
+    let raw = crate::utils::sanitize_html(
+        r#"<table><tr><td style="text-align: left; position: fixed">X</td></tr></table><input type="file" onclick="bad()">"#,
+    );
+    assert!(!raw.contains("style=") && !raw.contains("file") && !raw.contains("onclick"));
+    assert!(raw.contains("disabled="));
+}
+
+#[test]
+fn footnote_links_match_namespaced_targets() {
+    let html = crate::utils::render_markdown("See[^1].\n\n[^1]: Note");
+    assert!(
+        html.contains("href=\"#md-1\"") && html.contains("id=\"md-1\""),
+        "{html}"
+    );
+}
