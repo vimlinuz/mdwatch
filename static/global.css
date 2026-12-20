@@ -466,3 +466,46 @@ pre.mermaid > svg {
   display: block;
   margin-inline: auto;
 }
+
+.connection-status {
+  position: fixed;
+  inset: auto 1rem 1rem auto;
+  z-index: 1;
+  max-width: calc(100% - 2rem);
+  padding: 0.5rem 0.85rem;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--button-bg);
+  color: var(--button-color);
+  box-shadow: 0 2px 8px #0002;
+  font-size: 0.875rem;
+}
+
+.connection-status span::before {
+  content: "";
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-right: 0.5rem;
+  border-radius: 50%;
+  background: light-dark(#895700, #e3b341);
+}
+
+.connection-status[data-state="connected"] span::before {
+  background: light-dark(#16733b, #56d364);
+}
+
+.connection-status[data-state="disconnected"] span::before {
+  background: light-dark(#bb252c, #ff7b72);
+}
+
+.connection-status button {
+  margin-left: 0.5rem;
+  padding: 0.4rem;
+  font: inherit;
+  color: var(--link-color);
+  background: transparent;
+  border: none;
+  text-decoration: underline;
+  cursor: pointer;
+}

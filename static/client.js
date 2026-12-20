@@ -130,18 +130,84 @@ mediaQuery.addEventListener("change", (event) => {
 });
 
 const proto = location.protocol === "https:" ? "wss" : "ws";
-const ws = new WebSocket(`${proto}://${location.host}/ws`);
+const notice = document.querySelector(".connection-status");
+const statusText = notice.querySelector("span");
+const retryButton = notice.querySelector("button");
+let socket;
+let retryTimer;
+let timeoutTimer;
+let noticeTimer;
+let failures = 0;
+let lastHtml = content.innerHTML;
 
-ws.onopen = () => {
-  console.log("connected");
-};
+function showStatus(state, text) {
+  clearTimeout(noticeTimer);
+  notice.dataset.state = state;
+  notice.hidden = false;
+  statusText.textContent = text;
+  retryButton.hidden = state !== "disconnected";
+}
 
-ws.onmessage = (event) => {
-  const date = new Date();
-  console.log(`updating content: ${date.toLocaleTimeString()}`);
-  content.innerHTML = event.data;
-  formatContent();
-};
+function disconnect() {
+  clearTimeout(retryTimer);
+  clearTimeout(timeoutTimer);
+  const previous = socket;
+  socket = null;
+  previous?.close();
+}
 
-ws.onclose = () => self.close();
-ws.onerror = () => console.log("error");
+function scheduleRetry() {
+  disconnect();
+  const delay = Math.min(1000 * 2 ** failures, 30000);
+  failures++;
+  if (failures >= 3) {
+    showStatus("disconnected", "Disconnected. Retrying…");
+  } else {
+    showStatus("reconnecting", "Reconnecting…");
+  }
+  retryTimer = setTimeout(connect, delay);
+}
+
+function connect() {
+  if (socket) return;
+  clearTimeout(retryTimer);
+  const current = new WebSocket(`${proto}://${location.host}/ws`);
+  socket = current;
+  timeoutTimer = setTimeout(scheduleRetry, 15000);
+
+  current.onclose = () => {
+    if (socket === current) scheduleRetry();
+  };
+
+  current.onmessage = (event) => {
+    if (socket !== current) return;
+    clearTimeout(timeoutTimer);
+    timeoutTimer = setTimeout(scheduleRetry, 65000);
+    // Binary frames are heartbeats. Text frames are complete Markdown snapshots.
+    if (typeof event.data !== "string") return;
+    if (failures) {
+      failures = 0;
+      showStatus("connected", "Reconnected");
+      noticeTimer = setTimeout(() => {
+        notice.hidden = true;
+      }, 2000);
+    }
+    if (event.data === lastHtml) return;
+    lastHtml = event.data;
+    const top = window.scrollY;
+    content.innerHTML = lastHtml;
+    formatContent();
+    window.scrollTo({ top, behavior: "instant" });
+  };
+}
+
+retryButton.addEventListener("click", connect);
+window.addEventListener("offline", () => {
+  if (socket) scheduleRetry();
+});
+window.addEventListener("online", connect);
+window.addEventListener("pagehide", disconnect);
+document.addEventListener("DOMContentLoaded", connect);
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) connect();
+});
