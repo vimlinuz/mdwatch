@@ -22,7 +22,7 @@ pub fn get_random_port() -> u16 {
 #[derive(Embed)]
 #[folder = "$CARGO_MANIFEST_DIR/static"]
 #[prefix = "static/"]
-struct Static;
+pub(crate) struct Static;
 
 pub fn get_embedded_file(file_path: &str) -> String {
     match Static::get(file_path) {
@@ -73,7 +73,30 @@ pub fn rewrite_image_paths(html: &str) -> String {
 /// `title`, so math (`math-inline` / `math-display`), mermaid, and fenced-code language
 /// classes would otherwise be stripped.
 pub fn sanitize_html(html: &str) -> String {
+    let alignment = [
+        "text-align: left",
+        "text-align: center",
+        "text-align: right",
+    ];
     Builder::default()
+        // Markdown tasks are always read-only, including inputs supplied as raw HTML.
+        .add_tags(&["input"])
+        .set_tag_attribute_value("input", "type", "checkbox")
+        .set_tag_attribute_value("input", "disabled", "")
+        .add_tag_attributes("input", &["checked"])
+        .add_tag_attribute_values("td", "style", &alignment)
+        .add_tag_attribute_values("th", "style", &alignment)
+        .add_tag_attributes("div", &["id"])
+        .id_prefix(Some("md-"))
+        .attribute_filter(|tag, attr, value| {
+            if tag == "a"
+                && attr == "href"
+                && let Some(anchor) = value.strip_prefix('#')
+            {
+                return Some(format!("#md-{anchor}").into());
+            }
+            Some(value.into())
+        })
         .url_relative(PassThrough)
         .add_generic_attributes(&["align", "class"])
         .clean(html)
@@ -89,13 +112,16 @@ pub fn rewrite_mermaid_tags(html: &str) -> String {
 
 pub async fn get_markdown(file_path: &PathBuf) -> std::io::Result<String> {
     let markdown_input: String = fs::read_to_string(file_path).await?;
+    Ok(render_markdown(&markdown_input))
+}
+
+pub fn render_markdown(markdown_input: &str) -> String {
     let options = Options::all();
-    let parser = pulldown_cmark::Parser::new_ext(&markdown_input, options);
+    let parser = pulldown_cmark::Parser::new_ext(markdown_input, options);
 
     let mut html_output = String::new();
     pulldown_cmark::html::push_html(&mut html_output, parser);
     html_output = rewrite_image_paths(&html_output);
     html_output = sanitize_html(&html_output);
-    html_output = rewrite_mermaid_tags(&html_output);
-    Ok(html_output)
+    rewrite_mermaid_tags(&html_output)
 }
