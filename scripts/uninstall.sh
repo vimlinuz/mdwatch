@@ -24,22 +24,22 @@ REPO_DIR="$HOME/mdwatch"
 echo -e "${INFO} Removing mdwatch binary..."
 
 if [ -f "$SYSTEM_INSTALL_PATH" ]; then
-  sudo rm -f "$SYSTEM_INSTALL_PATH"
-  echo -e "${CHECK} Removed mdwatch binary from ${SYSTEM_INSTALL_PATH}"
+	sudo rm -f "$SYSTEM_INSTALL_PATH"
+	echo -e "${CHECK} Removed mdwatch binary from ${SYSTEM_INSTALL_PATH}"
 elif [ -f "$USER_INSTALL_PATH" ]; then
-  rm -f "$USER_INSTALL_PATH"
-  echo -e "${CHECK} Removed mdwatch binary from ${USER_INSTALL_PATH}"
+	rm -f "$USER_INSTALL_PATH"
+	echo -e "${CHECK} Removed mdwatch binary from ${USER_INSTALL_PATH}"
 else
-  echo -e "${FAIL} mdwatch binary not found at ${SYSTEM_INSTALL_PATH} and ${USER_INSTALL_PATH}"
+	echo -e "${FAIL} mdwatch binary not found at ${SYSTEM_INSTALL_PATH} and ${USER_INSTALL_PATH}"
 fi
 
 echo -e "${INFO} Removing mdwatch repository..."
 
 if [ ! -d "$REPO_DIR" ]; then
-  echo -e "${YELLOW}Warning: mdwatch repository not found at ${REPO_DIR}${RESET}"
+	echo -e "${YELLOW}Warning: mdwatch repository not found at ${REPO_DIR}${RESET}"
 else
-  rm -rf "$REPO_DIR"
-  echo -e "${CHECK} Removed mdwatch repository at ${REPO_DIR}"
+	rm -rf "$REPO_DIR"
+	echo -e "${CHECK} Removed mdwatch repository at ${REPO_DIR}"
 fi
 
 echo -e "\n${BOLD}${GREEN}mdwatch is completely removed from your system. ${CHECK}${RESET}"

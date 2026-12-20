@@ -109,7 +109,7 @@ async fn serve_local_image(
         ));
     }
 
-    Ok(NamedFile::open_async(canonical).await?)
+    Ok(NamedFile::open(canonical)?)
 }
 
 #[get("/libs/{lib}")]
